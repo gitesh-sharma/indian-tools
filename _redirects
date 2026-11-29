@@ -1,1 +1,1 @@
-/tools/* /tool.html 200
+# Tool pages are served from their own /tools/<slug>/index.html files.
