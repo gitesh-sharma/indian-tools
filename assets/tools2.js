@@ -146,4 +146,76 @@ go(wrap(async()=>{const f=file(),i=await ld(f),W=i.naturalWidth,H=i.naturalHeigh
 add('salary-calculator','Salary Calculator','Gross, deductions and estimated take-home pay.',w=>{
 w.innerHTML=F('b','Basic salary (₹ per month)')+F('h','HRA (₹)','number','0')+F('o','Other allowances (₹)','number','0')+F('pf','Employee PF (% of basic)','number','12')+F('pt','Professional tax / other deductions (₹)','number','0')+B();
 go(()=>{const b=N('b'),g=x=>N(x)||0;if(!(b>0))return O('Enter basic salary.');const gr=b+g('h')+g('o'),pf=b*g('pf')/100,tk=gr-pf-g('pt');O('Gross: '+R(gr)+'\nPF: '+R(pf)+'\nOther deductions: '+R(g('pt'))+'\nTake-home (monthly): '+R(tk)+'\nTake-home (yearly): '+R(tk*12)+'\n\nIncome tax (TDS) is not included.')})});
+
+const b64u=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+add('code-editor','Online Code Editor (VS Code style)','VS Code-style editor (Monaco) with syntax highlighting, themes and a JavaScript runner.',w=>{
+w.innerHTML=S('lg','Language',[['html','HTML'],['css','CSS'],['javascript','JavaScript'],['typescript','TypeScript'],['json','JSON'],['python','Python'],['sql','SQL'],['markdown','Markdown'],['cpp','C++'],['java','Java'],['php','PHP']])+S('th','Theme',[['vs-dark','Dark'],['vs','Light']])+'<div id="ed" style="height:420px;border:1px solid #8884;margin:10px 0">Loading editor…</div><button id="run">Run JavaScript</button> <button id="dlb">Download file</button><div id="result" class="result" hidden></div>';
+const CD='https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/',sc=document.createElement('script'),ext={html:'html',css:'css',javascript:'js',typescript:'ts',json:'json',python:'py',sql:'sql',markdown:'md',cpp:'cpp',java:'java',php:'php'};
+sc.src=CD+'vs/loader.min.js';sc.onerror=()=>{$('#ed').textContent='Could not load the editor (check your internet / ad-blocker).'};
+sc.onload=()=>{require.config({paths:{vs:CD+'vs'}});window.MonacoEnvironment={getWorkerUrl:()=>URL.createObjectURL(new Blob(["self.MonacoEnvironment={baseUrl:'"+CD+"'};importScripts('"+CD+"vs/base/worker/workerMain.js');"],{type:'text/javascript'}))};
+require(['vs/editor/editor.main'],()=>{$('#ed').textContent='';const ed=monaco.editor.create($('#ed'),{value:'<h1>Hello, Indian Tools</h1>\n',language:'html',theme:'vs-dark',automaticLayout:true,fontSize:14,minimap:{enabled:false}});
+$('#lg').onchange=()=>monaco.editor.setModelLanguage(ed.getModel(),V('lg'));$('#th').onchange=()=>monaco.editor.setTheme(V('th'));
+$('#run').onclick=()=>{const out=[],c={log:(...a)=>out.push(a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' '))};try{new Function('console',ed.getValue())(c);O(out.join('\n')||'(no output)')}catch(e){O('Error: '+e.message)}};
+$('#dlb').onclick=()=>dl(new Blob([ed.getValue()],{type:'text/plain'}),'code.'+ext[V('lg')])})};
+document.head.appendChild(sc)});
+
+const live=three=>w=>{
+const ta=(id,l)=>`<div><label for="${id}">${l}</label><textarea id="${id}" rows="${three?10:16}" spellcheck="false" style="font-family:monospace;width:100%"></textarea></div>`;
+w.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px">'+ta('h',three?'HTML':'HTML code')+(three?ta('c','CSS')+ta('j','JavaScript'):'')+'</div><iframe id="pv" sandbox="allow-scripts allow-modals" style="width:100%;height:340px;border:1px solid #8886;background:#fff;margin-top:12px"></iframe><button id="dl">Download .html</button>';
+$('#h').value=three?'<h1>Hello CodePen</h1>\n<button id="b">Click me</button>':'<!DOCTYPE html>\n<html>\n<body>\n<h1>Hello, world!</h1>\n</body>\n</html>';
+if(three){$('#c').value='h1{color:tomato}';$('#j').value='document.getElementById("b").onclick=()=>alert("Hi!")'}
+const doc=()=>three?'<!DOCTYPE html><html><head><meta charset="utf-8"><style>'+V('c')+'</style></head><body>'+V('h')+'<script>'+V('j')+'<\/script></body></html>':V('h');
+let tm;const up=()=>{$('#pv').srcdoc=doc()};w.oninput=()=>{clearTimeout(tm);tm=setTimeout(up,300)};
+$('#dl').onclick=()=>dl(new Blob([doc()],{type:'text/html'}),'page.html');up()};
+add('live-html-editor','Live HTML Editor','Write HTML and see the result live as you type.',live(false));
+add('codepen-playground','CodePen-style Playground','HTML, CSS and JavaScript panes with a live preview.',live(true));
+
+add('ui-ux-designer','UI/UX Designer','Drag-and-drop mockups: shapes, text and buttons. Export as PNG.',w=>{
+w.innerHTML=S('fs','Frame size',[['360x640','Mobile 360×640'],['768x1024','Tablet 768×1024'],['1280x720','Desktop 1280×720']])+['Rectangle','Circle','Text','Button'].map(x=>`<button data-a="${x}" style="margin-right:6px">+ ${x}</button>`).join('')+'<div style="overflow:auto;margin-top:10px"><div id="fr" style="position:relative;background:#fff;border:1px solid #8886;touch-action:none"></div></div><div id="pn"></div><button id="ex">Export PNG</button> <button id="dx">Delete selected</button>';
+let it=[],sel=-1,dg=null;const fr=$('#fr'),sz=()=>V('fs').split('x').map(Number);
+const draw=()=>{const[W,H]=sz();fr.style.width=W+'px';fr.style.height=H+'px';fr.innerHTML=it.map((o,i)=>`<div data-i="${i}" style="position:absolute;left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;background:${o.k==='Text'?'transparent':o.c};color:${o.k==='Text'?o.c:'#fff'};border-radius:${o.k==='Circle'?'50%':o.k==='Button'?'8px':'0'};display:flex;align-items:center;justify-content:center;font:16px sans-serif;cursor:move;outline:${i===sel?'2px dashed #06f':'none'};user-select:none">${o.k==='Text'||o.k==='Button'?esc(o.t):''}</div>`).join('')};
+const pan=()=>{$('#pn').innerHTML=sel>=0?[['t','Text','text'],['c','Colour','color'],['w','Width','number'],['h','Height','number']].map(f=>F('p'+f[0],f[1],f[2],it[sel][f[0]])).join(''):'';if(sel>=0)['t','c','w','h'].forEach(k=>$('#p'+k).oninput=e=>{it[sel][k]=k==='t'||k==='c'?e.target.value:+e.target.value||10;draw()})};
+w.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a;it.push({k,x:20,y:20,w:k==='Text'||k==='Button'?140:120,h:k==='Text'?30:k==='Button'?44:k==='Circle'?100:80,c:k==='Text'?'#222222':'#3b82f6',t:k==='Button'?'Button':'Text'});sel=it.length-1;draw();pan()});
+fr.onpointerdown=e=>{const d=e.target.closest('[data-i]');if(!d){sel=-1;draw();pan();return}sel=+d.dataset.i;dg={x:e.clientX-it[sel].x,y:e.clientY-it[sel].y};draw();pan()};
+document.onpointermove=e=>{if(dg&&sel>=0){it[sel].x=Math.round(e.clientX-dg.x);it[sel].y=Math.round(e.clientY-dg.y);draw()}};document.onpointerup=()=>dg=null;
+$('#fs').onchange=draw;$('#dx').onclick=()=>{if(sel>=0){it.splice(sel,1);sel=-1;draw();pan()}};
+$('#ex').onclick=()=>{const[W,H]=sz(),[c,x]=cv(W,H,1);it.forEach(o=>{if(o.k!=='Text'){x.fillStyle=o.c;x.beginPath();x.roundRect(o.x,o.y,o.w,o.h,o.k==='Circle'?Math.min(o.w,o.h)/2:o.k==='Button'?8:0);x.fill()}if(o.k==='Text'||o.k==='Button'){x.fillStyle=o.k==='Text'?o.c:'#fff';x.font='16px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(o.t,o.x+o.w/2,o.y+o.h/2)}});c.toBlob(b=>dl(b,'design.png'))};
+draw()});
+
+add('base64-encode-decode','Base64 Encode / Decode','Encode or decode Base64 text (UTF-8 safe).',w=>{
+w.innerHTML='<label for="i">Text</label><textarea id="i" rows="6"></textarea><button id="e">Encode</button> <button id="d">Decode</button><div id="result" class="result" hidden></div>';
+$('#e').onclick=()=>O(btoa(Array.from(new TextEncoder().encode(V('i')),b=>String.fromCharCode(b)).join('')));
+$('#d').onclick=()=>{try{O(new TextDecoder().decode(Uint8Array.from(atob(V('i').trim()),c=>c.charCodeAt(0))))}catch(e){O('Invalid Base64.')}}});
+
+add('url-encode-decode','URL Encode / Decode','Encode or decode URL strings.',w=>{
+w.innerHTML='<label for="i">Text or URL</label><textarea id="i" rows="5"></textarea><button id="e">Encode</button> <button id="d">Decode</button><div id="result" class="result" hidden></div>';
+$('#e').onclick=()=>O(encodeURIComponent(V('i')));$('#d').onclick=()=>{try{O(decodeURIComponent(V('i')))}catch(e){O('Invalid encoded text.')}}});
+
+add('jwt-decoder','JWT Decoder','Decode a JWT header and payload (signature not verified).',w=>{
+w.innerHTML='<label for="i">JWT</label><textarea id="i" rows="5"></textarea>'+B('Decode');
+go(()=>{try{const[p,q]=V('i').trim().split('.'),pay=JSON.parse(b64u(q));let s='Header:\n'+JSON.stringify(JSON.parse(b64u(p)),null,2)+'\n\nPayload:\n'+JSON.stringify(pay,null,2);if(pay.exp)s+='\n\nExpires: '+new Date(pay.exp*1000).toLocaleString()+(pay.exp*1000<Date.now()?' (expired)':'');O(s+'\n\nThe signature is not verified.')}catch(e){O('Invalid JWT.')}})});
+
+add('uuid-generator','UUID Generator','Generate random UUID v4 values.',w=>{
+w.innerHTML=F('n','How many (1–50)','number','5')+B('Generate');
+go(()=>O(Array.from({length:Math.min(50,Math.max(1,N('n')||1))},()=>crypto.randomUUID()).join('\n')))});
+
+add('hash-generator','Hash Generator (SHA)','Generate SHA-1, SHA-256, SHA-384 and SHA-512 hashes of text.',w=>{
+w.innerHTML='<label for="i">Text</label><textarea id="i" rows="5"></textarea>'+B('Generate hashes');
+go(async()=>{const d=new TextEncoder().encode(V('i')),r=[];for(const a of['SHA-1','SHA-256','SHA-384','SHA-512'])r.push(a+':\n'+Array.from(new Uint8Array(await crypto.subtle.digest(a,d)),b=>b.toString(16).padStart(2,'0')).join(''));O(r.join('\n\n'))})});
+
+add('regex-tester','RegEx Tester','Test regular expressions and see every match.',w=>{
+w.innerHTML=F('p','Pattern','text','\\b\\w+@\\w+\\.\\w+')+F('fl','Flags','text','g')+'<label for="t">Test text</label><textarea id="t" rows="6"></textarea>'+B('Test');
+go(()=>{try{const f=V('fl'),r=new RegExp(V('p'),f.includes('g')?f:f+'g'),m=[...V('t').matchAll(r)];O(m.length+' match(es)\n'+m.slice(0,100).map((x,i)=>(i+1)+'. "'+x[0]+'" at '+x.index+(x.length>1?'   groups: '+x.slice(1).join(' | '):'')).join('\n'))}catch(e){O('Invalid pattern: '+e.message)}})});
+
+add('css-gradient-generator','CSS Gradient Generator','Build linear and radial gradients and copy the CSS.',w=>{
+w.innerHTML=S('ty','Type',[['linear','Linear'],['radial','Radial']])+F('a','Angle (deg, linear only)','number','90')+F('c1','Colour 1','color','#ff512f')+F('c2','Colour 2','color','#dd2476')+'<div id="pv" style="height:140px;border-radius:10px;margin-top:12px"></div><div id="result" class="result"></div>';
+const up=()=>{const g=V('ty')==='linear'?`linear-gradient(${V('a')||0}deg, ${V('c1')}, ${V('c2')})`:`radial-gradient(circle, ${V('c1')}, ${V('c2')})`;$('#pv').style.background=g;$('#result').textContent='background: '+g+';'};
+w.oninput=up;w.onchange=up;up()});
+
+add('box-shadow-generator','Box Shadow Generator','Create CSS box shadows with a live preview.',w=>{
+w.innerHTML=F('x','Horizontal offset (px)','number','10')+F('y','Vertical offset (px)','number','10')+F('b','Blur (px)','number','20')+F('s','Spread (px)','number','0')+F('c','Colour','color','#000000')+F('o','Opacity (0–1)','number','0.3')+'<div style="padding:30px"><div id="pv" style="width:140px;height:100px;background:#fff;border-radius:10px;margin:auto"></div></div><div id="result" class="result"></div>';
+const up=()=>{const h=V('c'),s=`${V('x')||0}px ${V('y')||0}px ${V('b')||0}px ${V('s')||0}px rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${V('o')||0})`;$('#pv').style.boxShadow=s;$('#result').textContent='box-shadow: '+s+';'};
+w.oninput=up;up()});
 })();
