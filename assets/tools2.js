@@ -1,12 +1,12 @@
 (()=>{
 const $=s=>document.querySelector(s),X=window.ITX={};
-const F=(id,l,t='number',v='')=>`<label for="${id}">${l}</label><input id="${id}" type="${t}" value="${v}" step="any">`;
+const F=(id,l,t='number',v='')=>`<label for="${id}">${l}</label><input id="${id}" type="${t}" value="${String(v).replace(/"/g,'&quot;')}" step="any">`;
 const S=(id,l,o)=>`<label for="${id}">${l}</label><select id="${id}">${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select>`;
 const B=(t='Calculate')=>`<button id="go">${t}</button><div id="result" class="result" hidden></div>`;
 const O=s=>{const r=$('#result');r.hidden=false;r.textContent=s};
 const V=id=>$('#'+id).value,N=id=>parseFloat(V(id));
 const R=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
-const add=(k,t,d,run)=>X[k]={t,d,run};
+const add=(k,t,d,run,c)=>X[k]={t,d,run,c};
 const go=f=>$('#go').onclick=f;
 const dl=(b,n)=>{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
 const ld=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('Could not open this image.'));i.src=URL.createObjectURL(f)});
@@ -218,4 +218,61 @@ add('box-shadow-generator','Box Shadow Generator','Create CSS box shadows with a
 w.innerHTML=F('x','Horizontal offset (px)','number','10')+F('y','Vertical offset (px)','number','10')+F('b','Blur (px)','number','20')+F('s','Spread (px)','number','0')+F('c','Colour','color','#000000')+F('o','Opacity (0–1)','number','0.3')+'<div style="padding:30px"><div id="pv" style="width:140px;height:100px;background:#fff;border-radius:10px;margin:auto"></div></div><div id="result" class="result"></div>';
 const up=()=>{const h=V('c'),s=`${V('x')||0}px ${V('y')||0}px ${V('b')||0}px ${V('s')||0}px rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${V('o')||0})`;$('#pv').style.boxShadow=s;$('#result').textContent='box-shadow: '+s+';'};
 w.oninput=up;up()});
+
+const L=s=>s.split('\n'),J=a=>a.join('\n'),U=x=>x.replace(/\\n/g,'\n').replace(/\\t/g,'\t');
+const TX=(k,t,d,fn,o,c='text')=>add(k,t,d,w=>{w.innerHTML='<label for="i">Input text</label><textarea id="i" rows="8"></textarea>'+(o||[]).map(x=>F(x[0],x[1],'text',x[2]||'')).join('')+B('Run');go(()=>{try{O(fn(V('i'),V))}catch(e){O('Error: '+e.message)}})},c);
+const cnt=s=>{const c={};L(s).forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c)};
+TX('sort-lines','Sort Lines','Sort lines A–Z, Z–A, numerically or by length.',(s,g)=>{const m=g('m')||'asc',a=L(s);return J(m==='num'?a.sort((x,y)=>x-y):m==='len'?a.sort((x,y)=>x.length-y.length):m==='desc'?a.sort((x,y)=>y.localeCompare(x)):a.sort((x,y)=>x.localeCompare(y)))},[['m','Order: asc, desc, num or len','asc']]);
+TX('remove-duplicate-lines','Remove Duplicate Lines','Remove repeated lines and keep the first of each.',s=>J([...new Set(L(s))]));
+TX('find-duplicate-lines','Find Duplicate Lines','List lines that appear more than once, with counts.',s=>J(cnt(s).filter(e=>e[1]>1).map(e=>e[1]+' × '+e[0]))||'No duplicates found.');
+TX('shuffle-lines','Shuffle Lines','Put a list of lines into a random order.',s=>{const a=L(s);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return J(a)});
+TX('reverse-line-order','Reverse Line Order','Flip a list so the last line becomes first.',s=>J(L(s).reverse()));
+TX('join-lines','Join Lines','Combine many lines into one with a separator.',(s,g)=>L(s).join(U(g('sp'))),[['sp','Separator',', ']]);
+TX('split-text','Split Text','Break one line of text into many lines on a separator.',(s,g)=>s.split(U(g('sp'))).join('\n'),[['sp','Separator',',']]);
+TX('wrap-each-line','Wrap Each Line','Add a prefix and suffix to every line.',(s,g)=>J(L(s).map(x=>g('pf')+x+g('sf'))),[['pf','Prefix','"'],['sf','Suffix','",']]);
+TX('unwrap-lines','Unwrap Lines','Strip a prefix and suffix from every line.',(s,g)=>J(L(s).map(x=>{const p=g('pf'),f=g('sf');if(p&&x.startsWith(p))x=x.slice(p.length);if(f&&x.endsWith(f))x=x.slice(0,-f.length);return x})),[['pf','Prefix to remove',''],['sf','Suffix to remove','']]);
+TX('most-common-lines','Find Most Common Lines','Rank lines by how often each appears.',s=>J(cnt(s).sort((a,b)=>b[1]-a[1]).map(e=>e[1]+' × '+e[0])));
+TX('truncate-list','Truncate a List','Keep only the first N lines (negative N keeps the last lines).',(s,g)=>{const n=+g('n')||0,a=L(s);return J(n<0?a.slice(n):a.slice(0,n))},[['n','Lines to keep','10']]);
+TX('rotate-lines','Rotate Lines','Shift a list up or down by N lines, wrapping around.',(s,g)=>{const a=L(s),n=((+g('n')||0)%a.length+a.length)%a.length;return J(a.slice(n).concat(a.slice(0,n)))},[['n','Shift by','1']]);
+TX('remove-blank-lines','Remove Blank Lines','Delete empty and whitespace-only lines.',s=>J(L(s).filter(x=>x.trim())));
+TX('remove-extra-spaces','Remove Extra Spaces','Collapse runs of spaces and trim every line.',s=>J(L(s).map(x=>x.replace(/[ \t]+/g,' ').trim())));
+TX('tabs-to-spaces','Tabs to Spaces','Convert tab indentation to spaces.',(s,g)=>s.replace(/\t/g,' '.repeat(+g('n')||4)),[['n','Spaces per tab','4']]);
+TX('reverse-text','Reverse Text','Reverse the characters of the text.',s=>[...s].reverse().join(''));
+TX('find-and-replace','Find and Replace','Find and replace text, with regex support.',(s,g)=>s.replace(new RegExp(g('f'),g('fl')),U(g('r'))),[['f','Find (regex)',''],['r','Replace with',''],['fl','Flags','g']]);
+TX('censor-words','Censor Words','Replace chosen words with asterisks.',(s,g)=>g('w').split(',').map(x=>x.trim()).filter(Boolean).reduce((a,x)=>a.replace(new RegExp('\\b'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','gi'),m=>'*'.repeat(m.length)),s),[['w','Words (comma separated)','']]);
+TX('extract-email-addresses','Extract Email Addresses','Pull every email address out of text.',s=>J([...new Set(s.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[])])||'No emails found.');
+TX('extract-substring','Extract a Substring','Take part of the text by start position and length.',(s,g)=>s.substr(+g('s')||0,g('n')?+g('n'):undefined),[['s','Start (0 = first character)','0'],['n','Length (blank = to the end)','']]);
+TX('add-quotes-to-text','Add Quotes to Text','Wrap every line in quotes with a trailing comma.',s=>J(L(s).map(x=>'"'+x.replace(/"/g,'\\"')+'",')));
+TX('repeat-text','Repeat Text','Repeat the text a number of times.',(s,g)=>Array(Math.min(1000,+g('n')||1)).fill(s).join(U(g('sp'))),[['n','Times','3'],['sp','Separator (\\n for new line)','\\n']]);
+TX('truncate-text','Truncate Text','Cut text to a maximum length with an ellipsis.',(s,g)=>{const n=+g('n')||100;return s.length>n?s.slice(0,n)+'…':s},[['n','Maximum length','100']]);
+TX('randomize-case','Randomize Case','Flip letters to upper or lower case at random.',s=>[...s].map(c=>Math.random()<.5?c.toUpperCase():c.toLowerCase()).join(''));
+TX('text-to-unicode','Text to Unicode','Convert text to Unicode code points.',s=>[...s].map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' '));
+TX('palindrome-checker','Palindrome Checker','Check whether text reads the same backwards.',s=>{const t=s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');return t&&t===[...t].reverse().join('')?'✅ Yes, it is a palindrome.':'❌ Not a palindrome.'});
+TX('character-counter','Character Counter','Count characters with social media limits.',s=>{const n=[...s].length;return'Characters: '+n+'\nWithout spaces: '+s.replace(/\s/g,'').length+'\nX / Twitter (280): '+(280-n)+' left\nInstagram caption (2200): '+(2200-n)+' left\nSMS (160): '+(160-n)+' left'});
+TX('text-to-binary','Text to Binary','Convert text to binary, or binary back to text.',s=>/^[01\s]+$/.test(s)&&s.trim()?s.trim().split(/\s+/).map(b=>String.fromCharCode(parseInt(b,2))).join(''):Array.from(new TextEncoder().encode(s),b=>b.toString(2).padStart(8,'0')).join(' '));
+const MC={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.'};
+TX('morse-code-translator','Morse Code Translator','Translate text to Morse code and back (use / between words).',s=>/^[.\-\s/]+$/.test(s)&&s.trim()?s.trim().split(/\s*\/\s*/).map(w=>w.split(/\s+/).map(c=>Object.keys(MC).find(k=>MC[k]===c)||'?').join('')).join(' '):s.toUpperCase().split(/\s+/).map(w=>[...w].map(c=>MC[c]||'').join(' ')).join(' / '));
+const NA='Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu'.split(' ');
+TX('nato-phonetic-alphabet','NATO Phonetic Alphabet','Spell text with the NATO phonetic alphabet.',s=>[...s.toUpperCase()].map(c=>/[A-Z]/.test(c)?NA[c.charCodeAt(0)-65]:c===' '?'/':c).join(' '));
+TX('rot13-cipher','ROT13 Cipher','Apply the ROT13 cipher to text (run again to decode).',s=>s.replace(/[a-z]/gi,c=>{const b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b)}),[],'developer');
+TX('slug-generator','Slug Generator','Convert text to URL-friendly slugs, one per line.',s=>J(L(s).map(x=>x.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''))),[],'developer');
+TX('html-entities','HTML Entities Encode / Decode','Encode or decode HTML entities.',(s,g)=>g('m')==='decode'?new DOMParser().parseFromString(s,'text/html').documentElement.textContent:s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),[['m','Mode: encode or decode','encode']],'developer');
+TX('escape-unescape','Escape / Unescape Text','Escape text as a JSON string, or unescape it.',(s,g)=>g('m')==='unescape'?JSON.parse('"'+s.replace(/"/g,'\\"')+'"'):JSON.stringify(s).slice(1,-1),[['m','Mode: escape or unescape','escape']],'developer');
+add('lorem-ipsum-generator','Lorem Ipsum Generator','Generate placeholder text.',w=>{
+w.innerHTML=F('n','Paragraphs (1–20)','number','3')+B('Generate');const W='lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat'.split(' ');
+go(()=>O(Array.from({length:Math.min(20,Math.max(1,N('n')||1))},()=>{const s=Array.from({length:40+Math.floor(Math.random()*30)},()=>W[Math.floor(Math.random()*W.length)]).join(' ');return s[0].toUpperCase()+s.slice(1)+'.'}).join('\n\n')))},'developer');
+add('whois-domain-lookup','Who Is — Website Details Finder','Find registration, name servers, IP and DNS records of any website.',w=>{
+w.innerHTML=F('d','Domain or website (example.com)','text')+B('Find details');
+go(async()=>{const d=V('d').trim().toLowerCase().replace(/^https?:\/\//,'').split(/[/?#]/)[0].replace(/^www\./,'');if(!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))return O('Enter a valid domain, e.g. example.com');O('Looking up '+d+'…');
+const dq=async t=>{try{return((await(await fetch('https://dns.google/resolve?name='+d+'&type='+t)).json()).Answer||[]).map(a=>a.data)}catch(e){return[]}};
+let rd=null;try{const r=await fetch('https://rdap.org/domain/'+d);if(r.ok)rd=await r.json()}catch(e){}
+const[A,AA,MX,NS,TXT]=await Promise.all(['A','AAAA','MX','NS','TXT'].map(dq)),ev=n=>{const e=((rd&&rd.events)||[]).find(x=>x.eventAction===n);return e?e.eventDate.slice(0,10):'n/a'};let s='Domain: '+d+'\n';
+if(rd){const reg=(rd.entities||[]).find(e=>(e.roles||[]).includes('registrar')),nm=reg&&reg.vcardArray&&reg.vcardArray[1].find(x=>x[0]==='fn');s+='Registrar: '+(nm?nm[3]:'n/a')+'\nRegistered: '+ev('registration')+'\nExpires: '+ev('expiration')+'\nLast changed: '+ev('last changed')+'\nStatus: '+((rd.status||[]).join(', ')||'n/a')+'\n'}else s+='Registration (RDAP) data is not available for this domain.\n';
+O(s+'\nIPv4 (A): '+(A.join(', ')||'none')+'\nIPv6 (AAAA): '+(AA.join(', ')||'none')+'\nName servers: '+(NS.join(', ')||'none')+'\nMail (MX): '+(MX.join(', ')||'none')+'\nTXT: '+(TXT.join(' | ')||'none'))})},'developer');
+add('isbn-book-finder','ISBN Book Finder','Find a book title, author, publisher and cover from its ISBN.',w=>{
+w.innerHTML=F('i','ISBN-10 or ISBN-13','text')+B('Find book')+'<img id="cv" alt="Book cover" style="max-height:220px;margin-top:10px;display:none">';
+go(async()=>{const i=V('i').replace(/[^0-9Xx]/g,'').toUpperCase(),im=$('#cv');im.style.display='none';if(i.length!==10&&i.length!==13)return O('Enter a valid 10 or 13 digit ISBN.');O('Searching…');
+try{const b=(await(await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:'+i+'&format=json&jscmd=data')).json())['ISBN:'+i];if(b){O('Title: '+b.title+(b.subtitle?' — '+b.subtitle:'')+'\nAuthor(s): '+(b.authors||[]).map(a=>a.name).join(', ')+'\nPublisher: '+(b.publishers||[]).map(p=>p.name).join(', ')+'\nPublished: '+(b.publish_date||'n/a')+'\nPages: '+(b.number_of_pages||'n/a')+'\nISBN: '+i);if(b.cover){im.src=b.cover.medium||b.cover.small;im.style.display='block'}return}}catch(e){}
+try{const r=await(await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+i)).json(),v=r.items&&r.items[0]&&r.items[0].volumeInfo;if(v){O('Title: '+v.title+(v.subtitle?' — '+v.subtitle:'')+'\nAuthor(s): '+(v.authors||[]).join(', ')+'\nPublisher: '+(v.publisher||'n/a')+'\nPublished: '+(v.publishedDate||'n/a')+'\nPages: '+(v.pageCount||'n/a')+'\nISBN: '+i);const t=v.imageLinks&&v.imageLinks.thumbnail;if(t){im.src=t.replace('http://','https://');im.style.display='block'}return}}catch(e){}
+O('No book found for ISBN '+i+'.')})},'education');
 })();
