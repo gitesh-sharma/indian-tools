@@ -347,4 +347,59 @@ imgTool('circle-crop-image','Circle Crop Image','Crop a photo into a circle (tra
 imgTool('pixelate-image','Pixelate Image','Pixelate a photo or hide details.',{html:F('px','Pixel size','number','12')},async(f,i)=>{const p=Math.max(2,+V('px')||12),W=i.naturalWidth,H=i.naturalHeight,[s,sx]=cv(Math.max(1,Math.round(W/p)),Math.max(1,Math.round(H/p)));sx.drawImage(i,0,0,s.width,s.height);const[c,x]=cv(W,H);x.imageSmoothingEnabled=false;x.drawImage(s,0,0,W,H);dl(await bq(c,'image/png'),'pixelated-'+base(f)+'.png');return f.name+' done'},'Pixelate & download');
 imgTool('image-watermark','Add Watermark to Image','Stamp repeating text across your photo.',{html:F('wt','Watermark text','text','© My Name')+F('op','Opacity (0.1–1)','number','0.4')},async(f,i)=>{const[c,x]=cv(i.naturalWidth,i.naturalHeight),t=V('wt')||'©',o=Math.min(1,Math.max(.1,+V('op')||.4));x.drawImage(i,0,0);const fs=Math.max(16,c.width/18);x.font='700 '+fs+'px sans-serif';x.fillStyle='rgba(255,255,255,'+o+')';x.strokeStyle='rgba(0,0,0,'+o+')';x.lineWidth=fs/14;x.translate(c.width/2,c.height/2);x.rotate(-Math.PI/6);const tw=x.measureText(t).width+fs*2;for(let dy=-c.width;dy<c.width;dy+=fs*3)for(let dx=-c.width;dx<c.width;dx+=tw){x.strokeText(t,dx,dy);x.fillText(t,dx,dy)}dl(await bq(c,'image/png'),'watermarked-'+base(f)+'.png');return f.name+' done'},'Add watermark & download');
 imgTool('image-to-ico','Image to Favicon (.ico)','Convert an image into a favicon .ico file.',{html:S('sz','Size',[['16','16×16'],['32','32×32'],['48','48×48'],['64','64×64']])},async(f,i)=>{const s=+V('sz'),[c,x]=cv(s,s);x.drawImage(i,0,0,s,s);const p=new Uint8Array(await(await bq(c,'image/png')).arrayBuffer()),h=new DataView(new ArrayBuffer(22));h.setUint16(2,1,true);h.setUint16(4,1,true);h.setUint8(6,s);h.setUint8(7,s);h.setUint16(10,1,true);h.setUint16(12,32,true);h.setUint32(14,p.length,true);h.setUint32(18,22,true);dl(new Blob([h.buffer,p],{type:'image/x-icon'}),'favicon.ico');return f.name+' → favicon.ico'},'Create .ico');
+
+const LC={},lib=u=>LC[u]||(LC[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete LC[u];no(Error('Could not load a required library. Check your internet connection.'))};document.head.appendChild(s)}));
+const CJ='https://cdnjs.cloudflare.com/ajax/libs/';
+const PJ=async()=>{await lib(CJ+'pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=CJ+'pdf.js/3.11.174/pdf.worker.min.js'},PL=()=>lib(CJ+'pdf-lib/1.17.1/pdf-lib.min.js');
+const PF='<div class="drop"><label for="f">Choose a PDF</label><input id="f" type="file" accept=".pdf,application/pdf"><p class="muted">Your PDF stays in your browser.</p></div>';
+const pfile=()=>{const f=$('#f').files[0];if(!f)throw Error('Choose a PDF first.');return f};
+const pdfSave=async(d,n)=>dl(new Blob([await d.save()],{type:'application/pdf'}),n);
+const ldPdf=async f=>{await PL();return PDFLib.PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true})};
+const rend=async(f,pw,sc,fn)=>{await PJ();let d;try{d=await pdfjsLib.getDocument({data:await f.arrayBuffer(),password:pw||undefined}).promise}catch(e){throw Error(e.name==='PasswordException'?'This PDF needs the correct password.':'Could not open this PDF.')}for(let n=1;n<=d.numPages;n++){const p=await d.getPage(n),vp=p.getViewport({scale:sc}),[c,x]=cv(Math.round(vp.width),Math.round(vp.height),1);await p.render({canvasContext:x,viewport:vp}).promise;await fn(c,n,d.numPages)}return d.numPages};
+const jpgBuf=async(c,q)=>(await bq(c,'image/jpeg',q)).arrayBuffer();
+const rng=(s,n)=>{const o=[];for(const p of s.split(',')){const m=p.trim().match(/^(\d+)(?:-(\d+))?$/);if(!m)continue;let a=+m[1],b=+(m[2]||m[1]);if(a>b)[a,b]=[b,a];for(let i=Math.max(1,a);i<=Math.min(n,b);i++)o.push(i)}return[...new Set(o)]};
+
+[['jpg','image/jpeg'],['png','image/png']].forEach(([e,m])=>add('pdf-to-'+e,'PDF to '+e.toUpperCase(),'Convert every PDF page into a '+e.toUpperCase()+' image.',w=>{
+w.innerHTML=PF+S('sc','Quality',[['1.5','Standard'],['2','High'],['3','Very high (large files)']])+B('Convert & download pages');
+go(wrap(async()=>{const f=pfile(),n=await rend(f,'',+V('sc'),async(c,i,t)=>{dl(await bq(c,m,.92),base(f)+'-page'+i+'.'+e);O('Page '+i+' of '+t+'…');await new Promise(r=>setTimeout(r,300))});O('Done: '+n+' page(s) saved as '+e.toUpperCase()+' images. If your browser asks, allow multiple downloads.')}))},'pdf'));
+
+add('pdf-compressor','PDF Compressor','Shrink scanned or image-heavy PDFs by re-compressing the pages.',w=>{
+w.innerHTML=PF+S('sc','Page resolution',[['1','Smallest file (screen)'],['1.5','Balanced'],['2','Sharper']])+F('q','JPEG quality (30–90)','number','60')+B('Compress PDF');
+go(wrap(async()=>{const f=pfile();await PL();const out=await PDFLib.PDFDocument.create(),sc=+V('sc'),q=Math.min(.95,Math.max(.3,(+V('q')||60)/100));await rend(f,'',sc,async(c,i,t)=>{const im=await out.embedJpg(await jpgBuf(c,q)),p=out.addPage([c.width/sc,c.height/sc]);p.drawImage(im,{x:0,y:0,width:p.getWidth(),height:p.getHeight()});O('Page '+i+' of '+t+'…')});const b=new Blob([await out.save()],{type:'application/pdf'});if(b.size<f.size)dl(b,'compressed-'+f.name);O('Original: '+(f.size/1024).toFixed(0)+' KB → New: '+(b.size/1024).toFixed(0)+' KB'+(b.size<f.size?'\nSaved. Pages are now images, so text is not selectable.':'\nThis PDF is already small or mostly text, so the original is better. Nothing was downloaded.'))}))},'pdf');
+
+add('pdf-to-text','PDF to Text','Extract selectable text from a PDF.',w=>{
+w.innerHTML=PF+B('Extract text')+'<button id="dt">Download .txt</button>';let s='';
+go(wrap(async()=>{const f=pfile();await PJ();const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;s='';for(let n=1;n<=d.numPages;n++){const t=await(await d.getPage(n)).getTextContent();s+='--- Page '+n+' ---\n'+t.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('')+'\n\n'}O(s.trim()||'No selectable text found (this may be a scanned PDF).')}));
+$('#dt').onclick=()=>s&&dl(new Blob([s],{type:'text/plain'}),'extracted.txt')},'pdf');
+
+DOC('text-to-pdf','Text to PDF','Turn typed or pasted text into a PDF (Hindi supported).',[['tx','Your text','area','Type or paste your text here…'],['fs','Font size (px)','number','16']],(g,v)=>'<div style="font-size:'+(+v('fs')||16)+'px;white-space:pre-wrap;line-height:1.6">'+g('tx')+'</div>','pdf');
+
+add('delete-pdf-pages','Delete PDF Pages','Remove unwanted pages from a PDF.',w=>{
+w.innerHTML=PF+F('r','Pages to delete (e.g. 2, 4-6)','text')+B('Delete & download');
+go(wrap(async()=>{const f=pfile(),d=await ldPdf(f),n=d.getPageCount(),r=rng(V('r'),n);if(!r.length)throw Error('Enter valid page numbers.');if(r.length>=n)throw Error('You cannot delete every page.');r.sort((a,b)=>b-a).forEach(i=>d.removePage(i-1));await pdfSave(d,'edited-'+f.name);O('Deleted '+r.length+' page(s). '+d.getPageCount()+' page(s) left.')}))},'pdf');
+
+add('extract-pdf-pages','Extract PDF Pages','Save selected pages of a PDF as a new PDF.',w=>{
+w.innerHTML=PF+F('r','Pages to extract (e.g. 1-3, 7)','text')+B('Extract & download');
+go(wrap(async()=>{const f=pfile(),s=await ldPdf(f),r=rng(V('r'),s.getPageCount());if(!r.length)throw Error('Enter valid page numbers.');const d=await PDFLib.PDFDocument.create();(await d.copyPages(s,r.map(i=>i-1))).forEach(p=>d.addPage(p));await pdfSave(d,'extracted-'+f.name);O('Extracted '+r.length+' page(s).')}))},'pdf');
+
+add('reverse-pdf-pages','Reverse PDF Pages','Flip the page order of a PDF.',w=>{
+w.innerHTML=PF+B('Reverse & download');
+go(wrap(async()=>{const f=pfile(),s=await ldPdf(f),d=await PDFLib.PDFDocument.create(),n=s.getPageCount();(await d.copyPages(s,[...Array(n).keys()].reverse())).forEach(p=>d.addPage(p));await pdfSave(d,'reversed-'+f.name);O('Reversed '+n+' page(s).')}))},'pdf');
+
+add('pdf-metadata-editor','PDF Metadata Editor','View and edit a PDF title, author, subject and keywords.',w=>{
+w.innerHTML=PF+F('ti','Title','text')+F('au','Author','text')+F('su','Subject','text')+F('kw','Keywords (comma separated)','text')+B('Save & download');
+$('#f').onchange=wrap(async()=>{const d=await ldPdf(pfile());$('#ti').value=d.getTitle()||'';$('#au').value=d.getAuthor()||'';$('#su').value=d.getSubject()||'';$('#kw').value=d.getKeywords()||''});
+go(wrap(async()=>{const f=pfile(),d=await ldPdf(f);d.setTitle(V('ti'));d.setAuthor(V('au'));d.setSubject(V('su'));d.setKeywords(V('kw').split(',').map(s=>s.trim()).filter(Boolean));await pdfSave(d,'edited-'+f.name);O('Saved.')}))},'pdf');
+
+add('sign-pdf','Sign PDF','Place your signature image on a PDF page.',w=>{
+w.innerHTML=PF+'<label for="sg">Signature image (PNG with a transparent background looks best)</label><input id="sg" type="file" accept="image/*">'+F('pg','Page number (0 = last page)','number','1')+S('pos','Position',[['br','Bottom right'],['bl','Bottom left'],['bc','Bottom centre'],['c','Centre']])+F('sw','Signature width (% of page)','number','25')+B('Sign & download');
+go(wrap(async()=>{const f=pfile(),s=$('#sg').files[0];if(!s)throw Error('Choose your signature image.');const d=await ldPdf(f),n=d.getPageCount(),pn=(+V('pg')||1)<=0?n:Math.min(n,+V('pg')),p=d.getPage(pn-1),i=await ld(s),[c,x]=cv(i.naturalWidth,i.naturalHeight);x.drawImage(i,0,0);const im=await d.embedPng(await(await bq(c,'image/png')).arrayBuffer()),W=p.getWidth()*Math.min(80,Math.max(5,+V('sw')||25))/100,H=W*i.naturalHeight/i.naturalWidth,m=30,P=V('pos');p.drawImage(im,{x:P==='bl'?m:P==='bc'||P==='c'?(p.getWidth()-W)/2:p.getWidth()-W-m,y:P==='c'?(p.getHeight()-H)/2:m,width:W,height:H});await pdfSave(d,'signed-'+f.name);O('Signed page '+pn+'.')}))},'pdf');
+
+add('pdf-unlock','Unlock PDF (remove password)','Open a password-protected PDF with its password and save an unprotected copy.',w=>{
+w.innerHTML=PF+F('pw','PDF password','password')+B('Unlock & download');
+go(wrap(async()=>{const f=pfile();await PL();const out=await PDFLib.PDFDocument.create();await rend(f,V('pw'),2,async(c,i,t)=>{const im=await out.embedJpg(await jpgBuf(c,.9)),p=out.addPage([c.width/2,c.height/2]);p.drawImage(im,{x:0,y:0,width:c.width/2,height:c.height/2});O('Page '+i+' of '+t+'…')});await pdfSave(out,'unlocked-'+f.name);O('Done. The unlocked copy has every page as an image (text is not selectable). Use this only for files you are allowed to open.')}))},'pdf');
+
+['jpg','png','webp'].forEach(e=>add(e+'-to-pdf',e.toUpperCase()+' to PDF','Combine '+e.toUpperCase()+' images into one PDF.',w=>{
+w.innerHTML=`<div class="drop"><label for="f">Choose ${e.toUpperCase()} image(s)</label><input id="f" type="file" accept="${e==='jpg'?'.jpg,.jpeg':'.'+e}" multiple><p class="muted">Files stay in your browser.</p></div>`+S('pz','Page size',[['a4','A4'],['fit','Same as image']])+B('Create PDF');
+go(wrap(async()=>{const fs=[...$('#f').files];if(!fs.length)throw Error('Choose at least one image.');await PL();const d=await PDFLib.PDFDocument.create();for(const f of fs){const i=await ld(f),[c,x]=cv(i.naturalWidth,i.naturalHeight,1);x.drawImage(i,0,0);const im=await d.embedJpg(await jpgBuf(c,.92));let pw=i.naturalWidth*.75,ph=i.naturalHeight*.75,dw=pw,dh=ph,ox=0,oy=0;if(V('pz')==='a4'){pw=595.28;ph=841.89;const r=Math.min((pw-40)/i.naturalWidth,(ph-40)/i.naturalHeight);dw=i.naturalWidth*r;dh=i.naturalHeight*r;ox=(pw-dw)/2;oy=(ph-dh)/2}d.addPage([pw,ph]).drawImage(im,{x:ox,y:oy,width:dw,height:dh})}await pdfSave(d,'images.pdf');O(fs.length+' image(s) → images.pdf')}))},'pdf'));
 })();
