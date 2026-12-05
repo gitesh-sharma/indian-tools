@@ -12,6 +12,7 @@ footer .foot{align-items:center;text-align:center;gap:10px}
 footer .foot>div{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 22px}
 footer .foot>div a{margin:0;padding:0}
 footer .foot .brand{justify-content:center}
+footer .foot .brand .bname{text-align:left;align-items:flex-start}
 footer .footbottom{align-items:center;text-align:center;gap:2px;margin-top:14px;padding-top:12px}
 footer .footbottom span{line-height:1.5}
 }
