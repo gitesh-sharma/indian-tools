@@ -6,3 +6,12 @@ html{scroll-padding-top:88px}
 .foottag{font-size:12px;color:var(--muted)}
 .bname{display:flex;flex-direction:column;line-height:1.15}
 .bname small{font:500 11px "DM Sans",sans-serif;color:var(--muted);letter-spacing:.2px;margin-top:3px}
+/* mobile footer: centred, tighter gaps (desktop untouched) */
+@media(max-width:760px){
+footer .foot{align-items:center;text-align:center;gap:10px}
+footer .foot>div{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 22px}
+footer .foot>div a{margin:0;padding:0}
+footer .foot .brand{justify-content:center}
+footer .footbottom{align-items:center;text-align:center;gap:2px;margin-top:14px;padding-top:12px}
+footer .footbottom span{line-height:1.5}
+}
