@@ -20,3 +20,4 @@ footer .footbottom span{line-height:1.5}
 .toolpage.fullw{width:min(1680px,calc(100% - 28px))}
 .fullw .workspace{max-width:none}
 .fullw .toolintro,.fullw .toolcontent{max-width:880px}
+.heart{color:#e11d2e}
