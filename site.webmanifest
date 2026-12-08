@@ -26,5 +26,28 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "id": "/",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "orientation": "any",
+  "categories": [
+    "utilities",
+    "productivity",
+    "business"
+  ],
+  "shortcuts": [
+    {
+      "name": "PDF Editor",
+      "url": "/tools/online-pdf-editor/"
+    },
+    {
+      "name": "Excel Editor",
+      "url": "/tools/online-excel-editor/"
+    },
+    {
+      "name": "Typing Test",
+      "url": "/tools/typing-speed-test/"
+    }
   ]
 }
