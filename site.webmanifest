@@ -39,15 +39,19 @@
   "shortcuts": [
     {
       "name": "PDF Editor",
-      "url": "/tools/online-pdf-editor/"
+      "url": "/tools/pdf-tools/online-pdf-editor/"
     },
     {
       "name": "Excel Editor",
-      "url": "/tools/online-excel-editor/"
+      "url": "/tools/finance-business-tools/online-excel-editor/"
     },
     {
       "name": "Typing Test",
-      "url": "/tools/typing-speed-test/"
+      "url": "/tools/education-tools/typing-speed-test/"
+    },
+    {
+      "name": "Help Centre",
+      "url": "/help/"
     }
   ]
 }

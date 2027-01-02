@@ -1,0 +1,2 @@
+(()=>{const q=document.getElementById('hq');if(!q)return;const items=[...document.querySelectorAll('.hgroup .hl li')],groups=[...document.querySelectorAll('.hgroup')],cnt=document.getElementById('hcount');
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();let n=0;items.forEach(li=>{const on=!v||li.textContent.toLowerCase().includes(v);li.hidden=!on;if(on)n++});groups.forEach(g=>{g.hidden=![...g.querySelectorAll('li')].some(li=>!li.hidden)});cnt.textContent=v?(n?n+' guide'+(n===1?'':'s')+' found':'No guides found. Try a different word.'):''})})();

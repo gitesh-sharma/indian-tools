@@ -12,11 +12,11 @@ const bar=el('nav','appbar',[['home','Home'],['explore','Explore'],['saved','Sav
 const badge=()=>{const n=saved().length,a=bar.querySelector('[data-tab="saved"]'),b=a&&a.querySelector('.appbadge');if(!b)return;b.hidden=n<1;b.textContent=n<1?'':(n>9?'9+':String(n));a.setAttribute('aria-label',n?'Saved, '+n+' tool'+(n===1?'':'s'):'Saved')};d.addEventListener('it-saved',badge);window.addEventListener('storage',badge);badge();
 const tab=v=>bar.querySelectorAll('a').forEach(a=>{const on=a.dataset.tab===v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
 /* tool pages: a Save button next to the title */
-if(!isHome){const m=path.match(/^\/tools\/([^/]+)\/?$/),intro=$('.toolintro');if(m&&intro){const s=m[1],b=el('button','appsave','');b.type='button';const paint=()=>{const on=saved().includes(s);b.setAttribute('aria-pressed',String(on));b.textContent=on?'♥ Saved':'♡ Save'};paint();b.onclick=()=>{flip(s);paint()};intro.appendChild(b)}return}
+if(!isHome){const m=path.match(/^\/tools\/[^/]+\/([^/]+)\/?$/),intro=$('.toolintro');if(m&&intro){const s=m[1],b=el('button','appsave','');b.type='button';const paint=()=>{const on=saved().includes(s);b.setAttribute('aria-pressed',String(on));b.textContent=on?'♥ Saved':'♡ Save'};paint();b.onclick=()=>{flip(s);paint()};intro.appendChild(b)}return}
 if(typeof tools==='undefined'||typeof categories==='undefined')return;
 const WORK=tools.filter(t=>t[4]==='working'),bySlug=Object.fromEntries(WORK.map(t=>[t[3],t]));
 const icon=c=>{const k=categories.find(x=>x[3]===c);return k?k[2]:'+'};
-const card=(t,heart)=>{const a=`<a class="acard" href="/tools/${t[3]}/"><span class="aci">${E(icon(t[1]))}</span><span class="aca">↗</span><strong>${E(t[0])}</strong><p>${E(t[2])}</p></a>`;if(!heart)return a;const on=saved().includes(t[3]);return`<div class="acardw">${a}<button type="button" class="aheart" data-save="${t[3]}" aria-pressed="${on}" aria-label="${on?'Remove from saved':'Save'}: ${E(t[0])}">${on?'♥':'♡'}</button></div>`};
+const card=(t,heart)=>{const a=`<a class="acard" href="${turl(t)}"><span class="aci">${E(icon(t[1]))}</span><span class="aca">↗</span><strong>${E(t[0])}</strong><p>${E(t[2])}</p></a>`;if(!heart)return a;const on=saved().includes(t[3]);return`<div class="acardw">${a}<button type="button" class="aheart" data-save="${t[3]}" aria-pressed="${on}" aria-label="${on?'Remove from saved':'Save'}: ${E(t[0])}">${on?'♥':'♡'}</button></div>`};
 const POP=['age-calculator','image-to-pdf','percentage-calculator','image-compressor','qr-code-generator','gst-calculator','word-counter','pdf-merge'];
 const st={cat:'all',q:'',focus:false};
 const mainEl=$('main'),root=el('div','appshell');root.id='appRoot';mainEl.parentNode.insertBefore(root,mainEl);

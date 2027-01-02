@@ -1,0 +1,10 @@
+(()=>{document.querySelectorAll('.related').forEach(s=>{const t=s.querySelector('.rel-track'),b=s.querySelectorAll('.rel-btn');if(!t||b.length<2)return;
+const upd=()=>{b[0].disabled=t.scrollLeft<=2;b[1].disabled=t.scrollLeft+t.clientWidth>=t.scrollWidth-2};
+b.forEach(x=>x.addEventListener('click',()=>t.scrollBy({left:+x.dataset.dir*Math.max(220,t.clientWidth*.8),behavior:'smooth'})));
+t.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();
+let down=false,sx=0,sl=0,moved=false;
+t.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;moved=false;sx=e.clientX;sl=t.scrollLeft});
+t.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx;if(Math.abs(dx)>5){moved=true;t.style.scrollSnapType='none';t.scrollLeft=sl-dx}});
+window.addEventListener('pointerup',()=>{if(down){down=false;t.style.scrollSnapType=''}});
+t.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
+t.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){t.scrollBy({left:240,behavior:'smooth'})}else if(e.key==='ArrowLeft'){t.scrollBy({left:-240,behavior:'smooth'})}})})})();
